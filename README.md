@@ -62,6 +62,8 @@ GitHub bu koşulları resmî olarak yayımlamıyor. Tablo, topluluğun derlediğ
 
 Komutlar bu repoda gerçek issue ve PR'lar açar. PR'lar geçici bir klasörde hazırlandığı için üzerinde çalıştığın dosyalara dokunulmaz. Merge edilen değişiklikleri yerelde görmek için `git pull` çalıştır.
 
+Commit'ler ve merge'ler hesabının `noreply` adresiyle yapılır. Web'den yaptığın merge'lerde de kişisel e-postanın görünmemesi için [GitHub e-posta ayarlarında](https://github.com/settings/emails) **Keep my email addresses private** seçeneğini aç.
+
 ### Gerçek insanlara bağlı başarımlar
 
 **Galaxy Brain**, **Starstruck** ve **Pair Extraordinaire** başka insanların gerçek katılımını gerektirir:
