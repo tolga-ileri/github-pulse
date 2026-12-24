@@ -14,8 +14,9 @@ Son 7 günün kayıtları. Geçmişin tamamı [data/stats.csv](data/stats.csv) d
 
 ## Nasıl çalışır?
 
-- [GitHub Actions iş akışı](.github/workflows/daily.yml) her gün 06:17 UTC'de çalışır. 18:43 UTC'deki ikinci çalıştırma yedektir; o gün zaten kayıt varsa commit atmaz.
+- [GitHub Actions iş akışı](.github/workflows/daily.yml) her gün 06:17 UTC'de çalışır. 18:43 UTC'deki ikinci çalıştırma yedektir; o gün zaten kayıt varsa commit atmaz, PR da açmaz.
 - [scripts/daily.sh](scripts/daily.sh) verileri GitHub API'den çeker, `data/stats.csv` dosyasına bir satır ekler ve yukarıdaki tabloyu yeniler.
+- [scripts/publish.sh](scripts/publish.sh) kaydı GitHub'a gönderir: varsayılan olarak doğrudan ana dala commit atar, [`PULSE_TOKEN`](#günlük-kaydı-pr-ile-göndermek-isteğe-bağlı) tanımlıysa PR açıp merge eder.
 - Yıldız ve fork sayıları, sahibi olduğun public repoların toplamıdır.
 - Commit, hesabının `noreply` adresiyle atılır; böylece katkı grafiğinde sayılır.
 
@@ -25,6 +26,15 @@ Son 7 günün kayıtları. Geçmişin tamamı [data/stats.csv](data/stats.csv) d
 2. Repoda **Settings → Actions → General → Workflow permissions** bölümünden **Read and write permissions** seçeneğini işaretleyip kaydet.
 3. **Actions → Günlük istatistik → Run workflow** ile ilk çalıştırmayı elle başlat. Sonrası otomatik.
 4. İsteğe bağlı: Saat dilimi varsayılan olarak `Europe/Istanbul`. Değiştirmek için **Settings → Secrets and variables → Actions → Variables** altında `PULSE_TZ` değişkenini ekle (örneğin `Europe/Berlin`).
+
+### Günlük kaydı PR ile göndermek (isteğe bağlı)
+
+`PULSE_TOKEN` tanımlarsan günlük kayıt `pulse/<tarih>` dalında commit'lenir, kendi hesabından PR açılır, review olmadan merge edilir ve dal silinir.
+
+1. [Fine-grained token oluştur](https://github.com/settings/personal-access-tokens/new): **Repository access** için yalnızca bu repoyu seç, **Contents** ve **Pull requests** izinlerini **Read and write** yap.
+2. Token'ı **Settings → Secrets and variables → Actions → Secrets** altında `PULSE_TOKEN` adıyla ekle. Token'ı hiçbir dosyaya yazma.
+
+**Token'ın süresi dolunca** günlük kayıt durmaz: iş akışı uyarı verir ve kaydı doğrudan ana dala commit'ler, yalnızca PR açılmaz. PR'lara dönmek için yeni bir token oluşturup `PULSE_TOKEN` secret'ını güncelle. Token geçersizse veya izinleri eksikse de aynısı olur.
 
 ### Yerelde çalıştırma
 

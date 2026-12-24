@@ -23,36 +23,38 @@ jobs:
       TZ: ${{ vars.PULSE_TZ || 'Europe/Istanbul' }}
       GH_USER: ${{ github.repository_owner }}
     steps:
+      # Token yoksa, geçersizse veya süresi dolmuşsa iş akışı GITHUB_TOKEN ile devam eder.
+      - name: PULSE_TOKEN'ı kontrol et
+        id: token
+        env:
+          PULSE_TOKEN: ${{ secrets.PULSE_TOKEN }}
+        run: |
+          gecerli=false
+          if [[ -z "$PULSE_TOKEN" ]]; then
+            echo "PULSE_TOKEN tanımlı değil, kayıt doğrudan commit'lenecek."
+          elif sahip="$(GH_TOKEN="$PULSE_TOKEN" gh api user --jq .login)" && [[ "${sahip,,}" == "${GH_USER,,}" ]]; then
+            gecerli=true
+            echo "PULSE_TOKEN geçerli, kayıt PR ile gönderilecek."
+          else
+            echo "::warning::PULSE_TOKEN geçersiz, süresi dolmuş veya ${GH_USER} hesabına ait değil. Kayıt doğrudan commit'lenecek."
+          fi
+          echo "gecerli=${gecerli}" >>"$GITHUB_OUTPUT"
+
       - name: Repoyu al
         uses: actions/checkout@v7
+        with:
+          token: ${{ steps.token.outputs.gecerli == 'true' && secrets.PULSE_TOKEN || github.token }}
+          # Token'ı scripts/publish.sh yönetir, diske kaydedilmez.
+          persist-credentials: false
 
       - name: İstatistikleri topla
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/daily.sh
 
-      - name: Değişiklik varsa commit'le
+      - name: Değişiklik varsa gönder
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PULSE_TOKEN: ${{ steps.token.outputs.gecerli == 'true' && secrets.PULSE_TOKEN || '' }}
           DAL: ${{ github.ref_name }}
-        run: |
-          if [[ -z "$(git status --porcelain -- data/stats.csv README.md)" ]]; then
-            echo "Değişiklik yok, commit atılmadı."
-            exit 0
-          fi
-
-          # Commit'in katkı grafiğinde sayılması için hesaba bağlı noreply adresi kullanılır.
-          kimlik="$(gh api "users/${GH_USER}" --jq .id)"
-          if [[ ! "$kimlik" =~ ^[0-9]+$ ]]; then
-            echo "::error::Kullanıcı id'si alınamadı."
-            exit 1
-          fi
-          git config user.name "$GH_USER"
-          git config user.email "${kimlik}+${GH_USER}@users.noreply.github.com"
-
-          git add data/stats.csv README.md
-          git commit -m "istatistik: $(date +%F)"
-
-          # Çalışma sırasında dala başka bir commit gelmiş olabilir.
-          git pull --rebase origin "$DAL"
-          git push origin "HEAD:${DAL}"
+        run: bash scripts/publish.sh
