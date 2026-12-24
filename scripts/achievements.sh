@@ -39,6 +39,7 @@ kullanim_hatasi() {
 
 REPO=""
 ANA_DAL=""
+EPOSTA=""
 AGAC=""
 
 temizle() {
@@ -59,14 +60,16 @@ hazirlan() {
   REPO="$(gh repo view "$uzak" --json nameWithOwner --jq .nameWithOwner)" || hata "Repo bilgisi alınamadı: $uzak"
   ANA_DAL="$(gh repo view "$uzak" --json defaultBranchRef --jq .defaultBranchRef.name)"
   [[ -n "$ANA_DAL" ]] || hata "$REPO boş görünüyor. Önce projeyi push edin."
+  # Kişisel e-posta public commit'lerde görünmesin diye hesabın noreply adresi kullanılır.
+  EPOSTA="$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')" || hata "GitHub hesap bilgisi alınamadı."
+  [[ "$EPOSTA" =~ ^[0-9]+\+[A-Za-z0-9_-]+@users\.noreply\.github\.com$ ]] || hata "noreply adresi oluşturulamadı: '$EPOSTA'"
 }
 
 # PR'lar geçici bir git worktree içinde hazırlanır; açık dalınıza ve
 # commit'lenmemiş değişikliklerinize dokunulmaz.
 agac_hazirla() {
   [[ -z "$AGAC" ]] || return 0
-  [[ -n "$(git config user.name)" && -n "$(git config user.email)" ]] ||
-    hata "git user.name ve user.email ayarlı değil."
+  [[ -n "$(git config user.name)" ]] || hata "git user.name ayarlı değil."
   git fetch --quiet origin "$ANA_DAL"
   AGAC="$(mktemp -d)"
   git worktree add --quiet --detach "$AGAC" FETCH_HEAD
@@ -93,9 +96,9 @@ pr_akisi() {
 
   git -C "$AGAC" add "$LOG"
   if [[ -n "$ortak" ]]; then
-    git -C "$AGAC" commit --quiet -m "$mesaj" -m "Co-authored-by: ${ortak}"
+    git -C "$AGAC" -c user.email="$EPOSTA" commit --quiet -m "$mesaj" -m "Co-authored-by: ${ortak}"
   else
-    git -C "$AGAC" commit --quiet -m "$mesaj"
+    git -C "$AGAC" -c user.email="$EPOSTA" commit --quiet -m "$mesaj"
   fi
   git -C "$AGAC" push --quiet origin "HEAD:refs/heads/${dal}"
 
@@ -107,7 +110,7 @@ pr_akisi() {
 
   # GitHub, PR'ın birleştirilebilirliğini birkaç saniye gecikmeyle hesaplar.
   for deneme in 1 2 3 4 5; do
-    if gh pr merge "$url" --merge; then
+    if gh pr merge "$url" --merge --author-email "$EPOSTA"; then
       break
     fi
     ((deneme < 5)) || hata "PR merge edilemedi, açık kaldı: $url"
