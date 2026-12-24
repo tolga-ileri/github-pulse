@@ -7,7 +7,9 @@ GitHub profil istatistiklerini (takipçi, public repo, yıldız, fork) her gün 
 Son 7 günün kayıtları. Geçmişin tamamı [data/stats.csv](data/stats.csv) dosyasında.
 
 <!-- PULSE:START -->
-_Henüz kayıt yok. Tablo ilk çalıştırmadan sonra burada görünecek._
+| Tarih | Takipçi | Public repo | Yıldız | Fork |
+| --- | ---: | ---: | ---: | ---: |
+| 2026-12-24 | 81 | 11 | 37 | 1 |
 <!-- PULSE:END -->
 
 ## Nasıl çalışır?
