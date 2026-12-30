@@ -74,7 +74,11 @@ gunluk_dali_sil() {
 if [[ -n "${PULSE_TOKEN:-}" ]]; then
   git switch -c "$gunluk_dal"
 fi
-git add "$CSV" README.md
+git add "$CSV"
+# README silinmiş olabilir; o durumda yalnızca kayıt gönderilir.
+if [[ -f README.md ]]; then
+  git add README.md
+fi
 git commit -m "$mesaj"
 
 if [[ -n "${PULSE_TOKEN:-}" ]]; then

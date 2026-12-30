@@ -24,7 +24,6 @@ hata() {
 for arac in curl jq; do
   command -v "$arac" >/dev/null 2>&1 || hata "'$arac' bulunamadı, lütfen kurun."
 done
-[[ -f "$README" ]] || hata "$README bulunamadı."
 
 bugun="$(date +%F)"
 
@@ -97,6 +96,9 @@ ilk_gun="$(date -d "$bugun -6 days" +%F 2>/dev/null || date -v-6d +%F)"
   ' "$gecici/stats.csv" | sort -r
 } >"$gecici/tablo.md"
 
+# README'de işaretler yoksa (dosya düzenlenmiş veya boşaltılmış olabilir) günlük
+# kayıt yine de yazılır; yalnızca tablo güncellenmez.
+readme_guncelle=true
 awk -v bas="$ISARET_BAS" -v son="$ISARET_SON" -v tablo="$gecici/tablo.md" '
   { sub(/\r$/, "") }
   $0 == bas && !basladi {
@@ -109,11 +111,15 @@ awk -v bas="$ISARET_BAS" -v son="$ISARET_SON" -v tablo="$gecici/tablo.md" '
   $0 == son && atla { atla = 0; bitti = 1 }
   !atla { print }
   END { exit !bitti }
-' "$README" >"$gecici/README.md" || hata "$README içinde PULSE:START ve PULSE:END işaretleri bulunamadı."
+' "$README" >"$gecici/README.md" 2>/dev/null || readme_guncelle=false
 
 # --- Dosyaları güncelle ---------------------------------------------------
 mkdir -p "$(dirname "$CSV")"
-cat "$gecici/README.md" >"$README"
+if [[ "$readme_guncelle" == true ]]; then
+  cat "$gecici/README.md" >"$README"
+else
+  echo "::warning::$README içinde PULSE:START ve PULSE:END işaretleri bulunamadı. Kayıt $CSV dosyasına yazıldı, README tablosu güncellenmedi."
+fi
 cat "$gecici/stats.csv" >"$CSV"
 
 echo "Kaydedildi: $bugun | takipçi: $takipci | public repo: $public_repo | yıldız: $yildiz | fork: $fork"
